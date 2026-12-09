@@ -20,21 +20,25 @@ BENCH_BIN := $(BIN_DIR)/fastpath_bench
 
 .PHONY: all clean test bench dirs
 
-all: dirs $(STATIC_LIB) $(TEST_BIN)
+all: $(STATIC_LIB) $(TEST_BIN)
 
-dirs:
-	@mkdir -p $(BUILD_DIR) $(BIN_DIR)
+dirs: $(BUILD_DIR) $(BIN_DIR)
 
-$(BUILD_DIR)/%.o: $(C_SRC_DIR)/%.c
-	$(CC) $(CFLAGS) -I$(C_SRC_DIR) -c $< -o $@
+$(BUILD_DIR) $(BIN_DIR):
+	@mkdir -p $@
+
+$(BUILD_DIR)/%.o: $(C_SRC_DIR)/%.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) -I$(C_SRC_DIR) -MMD -MP -c $< -o $@
+
+-include $(C_OBJS:.o=.d)
 
 $(STATIC_LIB): $(C_OBJS)
 	$(AR) $(ARFLAGS) $@ $^
 
-$(TEST_BIN): dirs $(STATIC_LIB) $(TEST_DIR)/c_test_runner.c
+$(TEST_BIN): $(STATIC_LIB) $(TEST_DIR)/c_test_runner.c | $(BIN_DIR)
 	$(CC) $(CFLAGS) -I$(C_SRC_DIR) $(TEST_DIR)/c_test_runner.c $(STATIC_LIB) -lm -o $@
 
-$(BENCH_BIN): dirs $(STATIC_LIB) $(BENCH_DIR)/fastpath_bench.c
+$(BENCH_BIN): $(STATIC_LIB) $(BENCH_DIR)/fastpath_bench.c | $(BIN_DIR)
 	$(CC) $(CFLAGS) -I$(C_SRC_DIR) $(BENCH_DIR)/fastpath_bench.c $(STATIC_LIB) -lm -o $@
 
 test: $(TEST_BIN)
