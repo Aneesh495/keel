@@ -45,4 +45,4 @@ jobs:
 
     - name: Validate S-57 GeoJSON chart compilation
       run: |
-        python3 tools/s57_chart_compiler.py --format geojson
+        python3 -m unittest discover -s test -p test_geojson.py -v
