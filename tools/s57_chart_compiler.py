@@ -82,14 +82,24 @@ DOVER_STRAIT_CHART = {
     ]
 }
 
+def exterior_ring(polygon: list) -> list:
+    """Convert synthetic chart coordinates and orient the closed ring for GeoJSON."""
+    ring = [[lon, lat] for lat, lon in polygon]
+    if ring and ring[0] != ring[-1]:
+        ring.append(ring[0])
+    twice_area = sum(
+        x0 * y1 - x1 * y0
+        for (x0, y0), (x1, y1) in zip(ring, ring[1:])
+    )
+    return ring[::-1] if twice_area < 0 else ring
+
+
 def to_geojson(chart_data: dict) -> dict:
     features = []
 
     # Traffic lanes
     for lane in chart_data.get("traffic_lanes", []):
-        coords = [[p[1], p[0]] for p in lane["polygon"]]
-        if coords and coords[0] != coords[-1]:
-            coords.append(coords[0]) # Close polygon
+        coords = exterior_ring(lane["polygon"])
         features.append({
             "type": "Feature",
             "properties": {
@@ -106,9 +116,7 @@ def to_geojson(chart_data: dict) -> dict:
 
     # Depth contours
     for contour in chart_data.get("depth_contours", []):
-        coords = [[p[1], p[0]] for p in contour["polygon"]]
-        if coords and coords[0] != coords[-1]:
-            coords.append(coords[0])
+        coords = exterior_ring(contour["polygon"])
         features.append({
             "type": "Feature",
             "properties": {
