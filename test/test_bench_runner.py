@@ -1,3 +1,4 @@
+import pathlib
 """Exercise the Keel benchmark entrypoint with disposable workload programs."""
 from pathlib import Path
 import os
@@ -57,6 +58,28 @@ class BenchmarkRunnerTests(unittest.TestCase):
                      if line in {"native", "make", "throughput", "latency"}],
                     ordered,
                 )
+
+
+class KeelctlStatusTests(unittest.TestCase):
+    def test_subcommands_preserve_child_exit_status(self):
+        source = pathlib.Path(__file__).resolve().parents[1] / "tools" / "keelctl"
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            shutil.copyfile(source, root / "keelctl")
+            for command, script in (("verify", "conformance_suite.py"),
+                                    ("simulate", "ais_stream_generator.py")):
+                for expected in (0, 7):
+                    with self.subTest(command=command, expected=expected):
+                        (root / script).write_text(
+                            f"print('child ran')\nraise SystemExit({expected})\n",
+                            encoding="utf-8",
+                        )
+                        result = subprocess.run(
+                            [sys.executable, str(root / "keelctl"), command],
+                            capture_output=True, text=True, timeout=5,
+                        )
+                        self.assertIn("child ran", result.stdout)
+                        self.assertEqual(result.returncode, expected, result.stderr)
 
 
 if __name__ == "__main__":
