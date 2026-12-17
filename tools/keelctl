@@ -58,12 +58,12 @@ def cmd_simulate():
     print("[INFO] Injecting synthetic Dover Strait traffic scenario into Keel engine...")
     script_dir = os.path.dirname(os.path.realpath(__file__))
     gen_script = os.path.join(script_dir, "ais_stream_generator.py")
-    subprocess.run([sys.executable, gen_script, "--count", "3"])
+    return subprocess.run([sys.executable, gen_script, "--count", "3"]).returncode
 
 def cmd_verify():
     script_dir = os.path.dirname(os.path.realpath(__file__))
     conf_script = os.path.join(script_dir, "conformance_suite.py")
-    subprocess.run([sys.executable, conf_script])
+    return subprocess.run([sys.executable, conf_script]).returncode
 
 def main():
     parser = argparse.ArgumentParser(description="keelctl: Keel Maritime Kernel CLI")
@@ -87,9 +87,9 @@ def main():
     elif args.command == "cpa":
         cmd_cpa()
     elif args.command == "simulate":
-        cmd_simulate()
+        sys.exit(cmd_simulate())
     elif args.command == "verify":
-        cmd_verify()
+        sys.exit(cmd_verify())
 
 if __name__ == "__main__":
     main()
