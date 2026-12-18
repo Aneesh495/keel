@@ -11,14 +11,8 @@ import os
 def run_suite():
     script_dir = os.path.dirname(os.path.realpath(__file__))
     root_dir = os.path.dirname(script_dir)
-    bench_bin = os.path.join(root_dir, "bin", "fastpath_bench")
-
-    # 1. C Micro-benchmarks
-    if os.path.exists(bench_bin):
-        subprocess.run([bench_bin], check=True)
-    else:
-        print(f"[WARN] {bench_bin} not found; compiling via make...")
-        subprocess.run(["make", "bench"], cwd=root_dir, check=True)
+    # Let make rebuild the native benchmark when its inputs changed.
+    subprocess.run(["make", "bench"], cwd=root_dir, check=True)
 
     print()
     # 2. Throughput scaling

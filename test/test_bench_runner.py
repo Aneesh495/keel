@@ -14,7 +14,7 @@ RUNNER = Path(__file__).resolve().parents[1] / "benchmarks" / "bench_runner.py"
 
 class BenchmarkRunnerTests(unittest.TestCase):
     def test_preserves_stage_failures_and_stops(self):
-        for failure in ("native", "make", "throughput", "latency", None):
+        for failure in ("make", "throughput", "latency", None):
             with self.subTest(failure=failure), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
                 workloads = root / "benchmarks"
@@ -39,8 +39,6 @@ class BenchmarkRunnerTests(unittest.TestCase):
                     )
 
                 shell_entry(commands / "make", "make")
-                if failure != "make":
-                    shell_entry(commands / "fastpath_bench", "native")
                 python_entry("throughput_eval.py", "throughput")
                 python_entry("latency_profiler.py", "latency")
                 result = subprocess.run(
@@ -48,7 +46,7 @@ class BenchmarkRunnerTests(unittest.TestCase):
                     env={**os.environ, "PATH": str(commands) + os.pathsep + os.environ["PATH"]},
                     text=True, capture_output=True, check=False,
                 )
-                ordered = ["make" if failure == "make" else "native", "throughput", "latency"]
+                ordered = ["make", "throughput", "latency"]
                 if failure:
                     ordered = ordered[:ordered.index(failure) + 1]
                 self.assertEqual(result.returncode, 7 if failure else 0,
@@ -58,6 +56,35 @@ class BenchmarkRunnerTests(unittest.TestCase):
                      if line in {"native", "make", "throughput", "latency"}],
                     ordered,
                 )
+
+    def test_suite_builds_changed_benchmark_before_running(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            workloads = root / "benchmarks"
+            workloads.mkdir()
+            shutil.copy2(RUNNER, workloads / RUNNER.name)
+            (root / "bin").mkdir()
+            binary = root / "bin/fastpath_bench"
+            binary.write_text("#!/bin/sh\necho stale-binary\n")
+            binary.chmod(0o755)
+            source = root / "source.sh"
+            source.write_text("#!/bin/sh\necho fresh-binary\n")
+            source.chmod(0o755)
+            os.utime(binary, (1, 1))
+            (root / "Makefile").write_text(
+                "bench: bin/fastpath_bench\n\t./bin/fastpath_bench\n"
+                "bin/fastpath_bench: source.sh\n\tcp source.sh bin/fastpath_bench\n",
+                encoding="utf-8",
+            )
+            for name in ("throughput_eval.py", "latency_profiler.py"):
+                (workloads / name).write_text("print('stage complete')\n")
+            result = subprocess.run(
+                [sys.executable, str(workloads / RUNNER.name)], cwd=root,
+                capture_output=True, text=True, timeout=10,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("fresh-binary", result.stdout)
+            self.assertNotIn("stale-binary", result.stdout)
 
 
 class KeelctlStatusTests(unittest.TestCase):
