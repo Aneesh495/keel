@@ -61,6 +61,22 @@ class BenchmarkRunnerTests(unittest.TestCase):
 
 
 class KeelctlStatusTests(unittest.TestCase):
+    def test_static_reports_do_not_claim_live_telemetry(self):
+        source = pathlib.Path(__file__).resolve().parents[1] / "tools" / "keelctl"
+        for command, notice in (
+            ("status", "Static build information; live status is not checked."),
+            ("tracks", "Static sample; no live vessel data."),
+            ("cpa", "Static sample; no live vessel data."),
+        ):
+            with self.subTest(command=command):
+                result = subprocess.run(
+                    [sys.executable, str(source), command],
+                    capture_output=True, text=True, check=True, timeout=5,
+                )
+                self.assertIn(notice, result.stdout)
+                self.assertNotIn("Online (", result.stdout)
+                self.assertNotIn("Total Active Vessel Contacts", result.stdout)
+
     def test_subcommands_preserve_child_exit_status(self):
         source = pathlib.Path(__file__).resolve().parents[1] / "tools" / "keelctl"
         with tempfile.TemporaryDirectory() as directory:
