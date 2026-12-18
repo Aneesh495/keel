@@ -43,25 +43,25 @@ The VTS supervisor exposes key operational thresholds:
 
 ## 3. Administrative CLI Reference (`keelctl`)
 
-The `keelctl` administrative CLI manages runtime diagnostics, live track tables, and collision matrices:
+The `keelctl` command shows static build information and sample reports. The three reports below do not query a running process or receive telemetry.
 
-### 3.1. Engine Status
+### 3.1. Build Information
 ```bash
 ./tools/keelctl status
 ```
-Outputs core runtime diagnostics, loaded cartography layers, and fastpath status.
+Lists the components and build targets. It does not check whether an engine or native library is running.
 
-### 3.2. Active Track Inspection
+### 3.2. Sample Track Table
 ```bash
 ./tools/keelctl tracks
 ```
-Displays a tabular list of all active vessel contacts in the sector, including MMSI, vessel name, cargo classification, speed over ground, course over ground, static draught, and navigational status.
+Displays fixed example rows to illustrate the track table fields.
 
-### 3.3. CPA Collision Matrix
+### 3.3. Sample CPA Table
 ```bash
 ./tools/keelctl cpa
 ```
-Calculates pairwise range, CPA distance, TCPA, COLREGs encounter classification, and Collision Risk Index (CRI) for all converging vessel pairs.
+Shows the layout of a closest-point-of-approach report with fixed example values, not current calculations.
 
 ### 3.4. Scenario Injection & Conformance
 ```bash
