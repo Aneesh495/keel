@@ -119,13 +119,13 @@ python3 tools/vts_traffic_monitor.py
 
 ### 3. Administrative CLI (`keelctl`)
 ```bash
-# Check engine diagnostics
+# Show build information, not live health
 ./tools/keelctl status
 
-# Inspect active vessel contacts in sector
+# Show an example vessel table
 ./tools/keelctl tracks
 
-# Evaluate CPA collision matrix
+# Show an example CPA table
 ./tools/keelctl cpa
 
 # Execute automated protocol conformance suite

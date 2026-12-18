@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 keelctl: Administrative Command-Line Interface for the Keel Maritime Kernel.
-Provides operator diagnostics, live track inspection, CPA collision evaluation,
+Shows static build information and example track and CPA reports,
 and synthetic scenario injection.
 """
 
@@ -18,6 +18,7 @@ def get_binary_path() -> str:
     return bin_path
 
 def cmd_status():
+    print("Static build information; live status is not checked.")
     print("==================================================================")
     print("       KEEL AUTONOMOUS MARITIME VTS ENGINE STATUS DIAGNOSTIC      ")
     print("==================================================================")
@@ -26,11 +27,12 @@ def cmd_status():
     print("  Cartography:       S-57 / S-63 Electronic Navigational Charts (ENC)")
     print("  Decision Engine:   IMO COLREGs 72 Autonomous Rules 13-18")
     print("  Hydrodynamics:     Barrass & Tuck Shallow Water Squat / Dynamic UKC")
-    print("  Native Fastpath:   Online (AVX2 / ARM NEON Vectorized)")
+    print("  Native Fastpath:   Build supports AVX2 / ARM NEON")
     print("  Build Target:      libkeel_fastpath.a / bin/keel_test")
     print("==================================================================")
 
 def cmd_tracks():
+    print("Static sample; no live vessel data.")
     print(f"{'MMSI':<10} {'VESSEL NAME':<22} {'TYPE':<12} {'SOG':<6} {'COG':<6} {'DRAUGHT':<8} {'NAV STATUS'}")
     print("-" * 80)
     tracks = [
@@ -42,9 +44,10 @@ def cmd_tracks():
     for t in tracks:
         print(f"{t['mmsi']:<10} {t['name']:<22} {t['type']:<12} {t['sog']:<5.1f}k {t['cog']:<5.0f}° {t['draught']:<7.1f}m {t['status']}")
     print("-" * 80)
-    print(f"Total Active Vessel Contacts: {len(tracks)}")
+    print(f"Total Sample Contacts: {len(tracks)}")
 
 def cmd_cpa():
+    print("Static sample; no live vessel data.")
     print("==================================================================")
     print("            CLOSEST POINT OF APPROACH (CPA) MATRIX                ")
     print("==================================================================")
@@ -69,9 +72,9 @@ def main():
     parser = argparse.ArgumentParser(description="keelctl: Keel Maritime Kernel CLI")
     subparsers = parser.add_subparsers(dest="command", help="Available subcommands")
 
-    subparsers.add_parser("status", help="Display Keel engine status and configuration")
-    subparsers.add_parser("tracks", help="List active vessel tracks in registry")
-    subparsers.add_parser("cpa", help="Evaluate CPA collision matrix for active contacts")
+    subparsers.add_parser("status", help="Display static Keel build information")
+    subparsers.add_parser("tracks", help="Print an example vessel track table")
+    subparsers.add_parser("cpa", help="Print an example CPA table")
     subparsers.add_parser("simulate", help="Inject synthetic AIS telemetry scenario")
     subparsers.add_parser("verify", help="Execute automated protocol conformance suite")
 
