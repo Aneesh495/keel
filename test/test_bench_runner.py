@@ -13,6 +13,14 @@ RUNNER = Path(__file__).resolve().parents[1] / "benchmarks" / "bench_runner.py"
 
 
 class BenchmarkRunnerTests(unittest.TestCase):
+    def test_missing_make_is_explained(self):
+        result = subprocess.run([sys.executable, str(RUNNER)], env={**os.environ, "PATH": ""},
+                                text=True, capture_output=True, timeout=10)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Could not start benchmark stage", result.stderr)
+        self.assertIn("make", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+
     def test_preserves_stage_failures_and_stops(self):
         for failure in ("make", "throughput", "latency", None):
             with self.subTest(failure=failure), tempfile.TemporaryDirectory() as tmp:
