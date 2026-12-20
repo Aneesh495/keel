@@ -30,3 +30,6 @@ if __name__ == "__main__":
     except subprocess.CalledProcessError as error:
         print(f"Benchmark stage failed: {error}", file=sys.stderr)
         sys.exit(error.returncode if error.returncode > 0 else 1)
+    except OSError as error:
+        print(f"Could not start benchmark stage: {error}", file=sys.stderr)
+        sys.exit(1)
