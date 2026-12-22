@@ -95,6 +95,44 @@ class BenchmarkRunnerTests(unittest.TestCase):
             self.assertNotIn("stale-binary", result.stdout)
 
 
+class LatencyHistogramTests(unittest.TestCase):
+    def test_profile_output_counts_slow_samples_instead_of_dropping_them(self):
+        from contextlib import redirect_stdout
+        from importlib.util import spec_from_file_location, module_from_spec
+        from io import StringIO
+        from itertools import chain
+        from unittest.mock import patch
+        import re
+
+        spec = spec_from_file_location("keel_latency_profiler", RUNNER.with_name("latency_profiler.py"))
+        profiler = module_from_spec(spec)
+        spec.loader.exec_module(profiler)
+        timestamps = chain.from_iterable((0, duration) for duration in [100] * 49998 + [6000] * 2)
+        output = StringIO()
+        with patch.object(profiler.time, "perf_counter_ns", side_effect=timestamps), redirect_stdout(output):
+            profiler.profile_latency()
+        rendered = output.getvalue()
+        histogram = rendered.split("Latency Distribution Histogram:", 1)[1]
+        counts = [int(value.replace(",", "")) for value in re.findall(r"\(([0-9,]+)\)", histogram)]
+        self.assertEqual(sum(counts), 50000)
+        self.assertRegex(histogram, r"> 5\.00 us\s*:.*\(2\)")
+
+    def test_histogram_retains_overflow_samples_and_disjoint_labels(self):
+        from importlib.util import spec_from_file_location, module_from_spec
+
+        source = RUNNER.with_name("latency_profiler.py")
+        spec = spec_from_file_location("keel_latency_profiler", source)
+        profiler = module_from_spec(spec)
+        spec.loader.exec_module(profiler)
+        samples = [0.0, 0.1, 0.101, 0.25, 0.5, 1.0, 2.0, 5.0, 5.001, 100.0]
+        rows = profiler.latency_histogram(samples)
+        self.assertEqual([count for _, count in rows], [2, 2, 1, 1, 1, 1, 2])
+        self.assertEqual(sum(count for _, count in rows), len(samples))
+        self.assertEqual(rows[0][0], "<= 0.10 us")
+        self.assertEqual(rows[-1][0], "> 5.00 us")
+        self.assertEqual(rows[1][0], "> 0.10 to <= 0.25 us")
+
+
 class KeelctlStatusTests(unittest.TestCase):
     def test_static_reports_do_not_claim_live_telemetry(self):
         source = pathlib.Path(__file__).resolve().parents[1] / "tools" / "keelctl"
