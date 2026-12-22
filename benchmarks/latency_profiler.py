@@ -7,6 +7,21 @@ Computes p50, p90, p99, and p99.9 latencies in microseconds and renders distribu
 import time
 import math
 import sys
+from bisect import bisect_left
+
+
+def latency_histogram(samples):
+    """Count every sample exactly once, including the open-ended tail."""
+    boundaries = [0.1, 0.25, 0.5, 1.0, 2.0, 5.0]
+    counts = [0] * (len(boundaries) + 1)
+    for sample in samples:
+        counts[bisect_left(boundaries, sample)] += 1
+    labels = [f"<= {boundaries[0]:.2f} us"]
+    labels.extend(f"> {lower:.2f} to <= {upper:.2f} us"
+                  for lower, upper in zip(boundaries, boundaries[1:]))
+    labels.append(f"> {boundaries[-1]:.2f} us")
+    return list(zip(labels, counts))
+
 
 def profile_latency():
     print("=" * 68)
@@ -40,18 +55,10 @@ def profile_latency():
     print(f"p99.9 Percentile: {p999:.3f} us")
     print("-" * 68)
     print("Latency Distribution Histogram:")
-    buckets = [0.1, 0.25, 0.5, 1.0, 2.0, 5.0]
-    counts = [0] * len(buckets)
-    for l in latencies_us:
-        for idx, b in enumerate(buckets):
-            if l <= b:
-                counts[idx] += 1
-                break
-
-    for idx, b in enumerate(buckets):
-        pct = (counts[idx] / n) * 100.0
+    for label, count in latency_histogram(latencies_us):
+        pct = (count / n) * 100.0
         bar = "#" * int(pct / 2.0)
-        print(f"  <= {b:4.2f} us: [{bar:<40}] {pct:5.1f}% ({counts[idx]:,})")
+        print(f"  {label:<22}: [{bar:<40}] {pct:5.1f}% ({count:,})")
     print("=" * 68)
 
 if __name__ == "__main__":
