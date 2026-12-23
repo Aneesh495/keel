@@ -23,6 +23,13 @@ def latency_histogram(samples):
     return list(zip(labels, counts))
 
 
+def nearest_rank(ordered_samples, fraction):
+    """Return the nearest-rank percentile of already sorted samples."""
+    if not ordered_samples or not 0 < fraction <= 1:
+        raise ValueError("percentile requires samples and a fraction in (0, 1]")
+    return ordered_samples[math.ceil(len(ordered_samples) * fraction) - 1]
+
+
 def profile_latency():
     print("=" * 68)
     print("      KEEL ENGINE HIGH-RESOLUTION LATENCY PERCENTILE PROFILER")
@@ -41,15 +48,15 @@ def profile_latency():
     latencies_us.sort()
     n = len(latencies_us)
 
-    p50 = latencies_us[int(n * 0.50)]
-    p90 = latencies_us[int(n * 0.90)]
-    p99 = latencies_us[int(n * 0.99)]
-    p999 = latencies_us[int(n * 0.999)]
+    p50 = nearest_rank(latencies_us, 0.50)
+    p90 = nearest_rank(latencies_us, 0.90)
+    p99 = nearest_rank(latencies_us, 0.99)
+    p999 = nearest_rank(latencies_us, 0.999)
     avg = sum(latencies_us) / n
 
     print(f"Sample Count:     {n:,}")
     print(f"Mean Latency:     {avg:.3f} us")
-    print(f"p50 (Median):     {p50:.3f} us")
+    print(f"p50 (Nearest rank):     {p50:.3f} us")
     print(f"p90 Percentile:   {p90:.3f} us")
     print(f"p99 Percentile:   {p99:.3f} us")
     print(f"p99.9 Percentile: {p999:.3f} us")

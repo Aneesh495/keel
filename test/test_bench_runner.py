@@ -96,6 +96,36 @@ class BenchmarkRunnerTests(unittest.TestCase):
 
 
 class LatencyHistogramTests(unittest.TestCase):
+    def test_nearest_rank_percentiles_at_exact_rank_boundaries(self):
+        from importlib.util import spec_from_file_location, module_from_spec
+        spec = spec_from_file_location("keel_latency_profiler", RUNNER.with_name("latency_profiler.py"))
+        profiler = module_from_spec(spec)
+        spec.loader.exec_module(profiler)
+        ordered = list(range(1, 1001))
+        self.assertEqual([profiler.nearest_rank(ordered, p) for p in (.5, .9, .99, .999)],
+                         [500, 900, 990, 999])
+        self.assertEqual(profiler.nearest_rank([2], 1), 2)
+        for values, p in (([], .5), ([1], 0), ([1], 1.1), ([1], float("nan"))):
+            with self.subTest(values=values, p=p), self.assertRaises(ValueError):
+                profiler.nearest_rank(values, p)
+
+    def test_report_uses_nearest_rank_for_known_sample_distribution(self):
+        from contextlib import redirect_stdout
+        from importlib.util import spec_from_file_location, module_from_spec
+        from io import StringIO
+        from itertools import chain
+        from unittest.mock import patch
+        spec = spec_from_file_location("keel_latency_profiler", RUNNER.with_name("latency_profiler.py"))
+        profiler = module_from_spec(spec)
+        spec.loader.exec_module(profiler)
+        timestamps = chain.from_iterable((0, duration) for duration in range(1, 50001))
+        output = StringIO()
+        with patch.object(profiler.time, "perf_counter_ns", side_effect=timestamps), redirect_stdout(output):
+            profiler.profile_latency()
+        for label, value in (("p50", "25.000"), ("p90", "45.000"),
+                             ("p99", "49.500"), ("p99.9", "49.950")):
+            self.assertRegex(output.getvalue(), rf"(?m)^{label} .*:\s+{value} us$")
+
     def test_profile_output_counts_slow_samples_instead_of_dropping_them(self):
         from contextlib import redirect_stdout
         from importlib.util import spec_from_file_location, module_from_spec
